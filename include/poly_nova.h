@@ -62,8 +62,6 @@ class GameState;
 
 // Play state objects.
 class PlayState;
-#include <play/grid_line.h>
-#include <play/play_area_grid.h>
 #include <play/play_area_border.h>
 #include <play/nova_particle.h>
 #include <play/explosion.h>
@@ -124,6 +122,7 @@ class PlayState;
 #include <play/high_score_panel.h>
 #include <play/player_stats_panel.h>
 #include <play/play_area_controller.h>
+#include <play/play_area_grid.h>
 #include <play/starfield_controller.h>
 #include <play/alien_controller.h>
 #include <play/nugget_controller.h>

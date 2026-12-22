@@ -468,7 +468,7 @@ void SpriteDefinitionLibrary::loadDefinitions() {
 	float x, y, z;
 	int startVertex, endVertex;
 	int numVertices, numLines;
-	char name[20];
+	char name[80]; // As long as a line in the file, so loadData() can't overflow it.
 	char buffer[80];
 	char mainSection[] = { "definition" };
 	float factor;

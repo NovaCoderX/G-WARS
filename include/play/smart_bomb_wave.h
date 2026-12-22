@@ -24,9 +24,9 @@
  ** expands until it has swept the whole play area, lighting the grid vertices
  ** it passes over.
  **
- ** Everything is done in the plane of the play area (z = 0). The camera never
- ** rotates, so distances measured in CCS are the same as in WCS and the light
- ** test can work directly on the grid's transformed vertices.
+ ** Everything is done in the plane of the play area (z = 0). The grid works out
+ ** how far each of its points is from the ring (see PlayAreaGrid), because it
+ ** needs that for the ripple as well as for the light.
  */
 class SmartBombWave {
 public:
@@ -37,11 +37,27 @@ public:
 		return active;
 	}
 
+	const NovaVertex& getOriginWCS() const {
+		return originWCS;
+	}
+
+	float getRadius() const {
+		return radius;
+	}
+
+	// Fades from 1 as the ring expands.
+	float getBrightness() const {
+		return brightness;
+	}
+
+	// How far behind the ring its light reaches.
+	float getLightTrail() const;
+
 	void init();
 	void trigger(const NovaVertex &originWCS);
 	void update(float elapsedTime);
 	void draw();
-	void applyLighting(RenderVertex &targetVertex) const;
+	void applyLighting(float delta, NovaColor &lightSum) const;
 
 private:
 	PlayState* playState;
@@ -64,10 +80,6 @@ private:
 	NovaColor baseColor;
 	NovaColor particleColor;
 	NovaColor lightColor;
-
-	// Squared band limits for a cheap reject in applyLighting (no sqrt).
-	float innerRadiusSquared;
-	float outerRadiusSquared;
 };
 
 #endif // __SMART_BOMB_WAVE_H

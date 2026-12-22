@@ -616,19 +616,6 @@ void AlienController::applyGravitionalPull(Player* player) {
 	}
 }
 
-bool AlienController::isWithinBlackHole(const NovaVertex &positionCCS) {
-	bool within = false;
-	
-	if (blackHole->isActive() && blackHole->isVisible()) {
-		NovaVertex between = (positionCCS - blackHole->getPositionCCS());
-		if (between.magnitude() < blackHole->getBoundingSphere()) {
-			within = true;
-		}
-	}
-	
-	return within;
-}
-
 void AlienController::addToList(Alien* alien) {
 	/*
 	 ** If no objects have been inserted into the world yet

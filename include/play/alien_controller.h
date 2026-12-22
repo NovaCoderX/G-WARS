@@ -34,7 +34,12 @@ public:
 	void miniGateNotification();
 	Alien* findBestTarget(Missile* missile);
 	void applyGravitionalPull(Player* player);
-	bool isWithinBlackHole(const NovaVertex& positionCCS);
+
+	// Returns NULL if there isn't one on the screen.
+	const BlackHole* getVisibleBlackHole() const {
+		return (blackHole->isActive() && blackHole->isVisible()) ? blackHole : NULL;
+	}
+
 
 private:
 	PlayState* playState;

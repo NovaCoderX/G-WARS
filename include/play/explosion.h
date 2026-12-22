@@ -93,6 +93,17 @@ public:
 		return (boundingSphereExpansionFactor * totalElapsedTime);
 	}
 
+	// How big the bounding sphere will be when the outer particles (the longest lived) burn out.
+	float getFinalBoundingSphere() const {
+		return (boundingSphereExpansionFactor * duration[2]);
+	}
+
+	// Goes from 1 to 0 during the explosion.
+	float getRemainingLife() const {
+		float remaining = 1.0f - (totalElapsedTime / duration[2]);
+		return (remaining > 0) ? remaining : 0;
+	}
+
 	const NovaVertex& getPositionCCS() const {
 		return positionCCS;
 	}

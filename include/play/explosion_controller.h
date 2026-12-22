@@ -35,8 +35,16 @@ public:
 		return smartBombWave->isActive();
 	}
 
+	const SmartBombWave* getSmartBombWave() const {
+		return smartBombWave;
+	}
+
+	// Head of the list of active explosions (can be NULL).
+	const Explosion* getFirstExplosion() const {
+		return explosionListHead;
+	}
+
 	void deactivate(Explosion* explosion);
-	void applyLighting(RenderVertex& targetVertex);
 
 private:
 	PlayState* playState;

@@ -160,30 +160,6 @@ void ExplosionController::deactivate(Explosion* explosion) {
 	this->removeFromList(explosion);
 }
 
-void ExplosionController::applyLighting(RenderVertex& targetVertex) {
-	// Loop through all active explosions and see if our target vertex
-	// is within the explosion's bounding sphere (using the explosion origin's CCS).
-	// If it is within the bounding sphere then add its color to the vertex light sum.
-	smartBombWave->applyLighting(targetVertex);
-
-	Explosion* explosion = explosionListHead;
-	while (explosion) {
-		if (explosion->isVisible() && explosion->isLightEmitting()) {
-			NovaVertex between = (targetVertex - explosion->getPositionCCS());
-			if (between.magnitude() < explosion->getBoundingSphere()) {
-				targetVertex.lightSum += explosion->getColor();
-			}
-
-			if (targetVertex.lightSum.isWhite()) {
-				// No point continuing to add light.
-				break;
-			}
-		}
-
-		explosion = explosion->nextInList;
-	}
-}
-
 Explosion* ExplosionController::getNextAvailable(ExplosionSize size) {
 	Explosion* explosion = NULL;
 

@@ -33,8 +33,8 @@
 #define SLOWEST_PARTICLE 0.92f
 
 // Light profile around the ring, in world units: a short sharp rise ahead of the
-// front and a longer glowing wake behind it. The grid spacing is 20, so the band is
-// always wide enough to light at least one row of vertices.
+// front and a longer glowing wake behind it. The grid's points are 10 apart, so
+// the band is always wide enough to light a few of them.
 #define LIGHT_LEAD 10.0f
 #define LIGHT_TRAIL 45.0f
 
@@ -54,8 +54,6 @@ SmartBombWave::SmartBombWave(PlayState* playState) {
 	maxRadius = 0;
 	brightness = 0;
 	active = false;
-	innerRadiusSquared = 0;
-	outerRadiusSquared = 0;
 }
 
 SmartBombWave::~SmartBombWave() {
@@ -141,16 +139,6 @@ void SmartBombWave::update(float elapsedTime) {
 
 	lightColor = baseColor;
 	lightColor *= (brightness * LIGHT_SCALE);
-
-	float inner = radius - LIGHT_TRAIL;
-	if (inner < 0) {
-		inner = 0;
-	}
-
-	float outer = radius + LIGHT_LEAD;
-
-	innerRadiusSquared = (inner * inner);
-	outerRadiusSquared = (outer * outer);
 }
 
 /*
@@ -182,29 +170,20 @@ void SmartBombWave::draw() {
 	}
 }
 
+float SmartBombWave::getLightTrail() const {
+	return LIGHT_TRAIL;
+}
+
 /*
- ** Add the wave's light to a vertex (in CCS) on the play area plane.
+ ** Add the wave's light to a point that is this far in front of the ring (negative
+ ** if the ring has already passed it).
  */
-void SmartBombWave::applyLighting(RenderVertex &targetVertex) const {
-	if (!active) {
-		return;
-	}
-
-	float dx = (targetVertex.x - originCCS.x);
-	float dy = (targetVertex.y - originCCS.y);
-	float distanceSquared = (dx * dx) + (dy * dy);
-
-	// Most vertices are nowhere near the ring: reject them without a square root.
-	if ((distanceSquared <= innerRadiusSquared) || (distanceSquared >= outerRadiusSquared)) {
-		return;
-	}
-
-	float delta = sqrtf(distanceSquared) - radius;
+void SmartBombWave::applyLighting(float delta, NovaColor &lightSum) const {
 	float amount;
 	if (delta >= 0) {
-		amount = 1.0f - (delta / LIGHT_LEAD);
+		amount = 1.0f - (delta * (1.0f / LIGHT_LEAD));
 	} else {
-		amount = 1.0f + (delta / LIGHT_TRAIL);
+		amount = 1.0f + (delta * (1.0f / LIGHT_TRAIL));
 	}
 
 	if (amount <= 0) {
@@ -213,5 +192,5 @@ void SmartBombWave::applyLighting(RenderVertex &targetVertex) const {
 
 	NovaColor light = lightColor;
 	light *= amount;
-	targetVertex.lightSum += light;
+	lightSum += light;
 }
