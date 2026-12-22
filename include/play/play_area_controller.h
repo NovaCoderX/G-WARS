@@ -37,6 +37,9 @@ enum ZoneIndex {
 	LEFT_SPAWN_ZONE = 0, RIGHT_SPAWN_ZONE = 1
 };
 
+// Forward declaration.
+class PlayAreaGrid;
+
 class PlayAreaController {
 public:
 	PlayAreaController(PlayState* playState);

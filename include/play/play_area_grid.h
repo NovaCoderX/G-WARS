@@ -19,39 +19,58 @@
 #ifndef __PLAY_AREA_GRID_H
 #define __PLAY_AREA_GRID_H
 
+// The grid lines are 20 world units apart. The points are 10 apart, so every line has an
+// extra vertex halfway between each pair of crossings.
+#define GRID_POINT_SPACING 10
+#define GRID_POINTS_X ((2 * VERTICAL_BORDER_POSITION / GRID_POINT_SPACING) + 1)
+#define GRID_POINTS_Y ((2 * HORIZONTAL_BORDER_POSITION / GRID_POINT_SPACING) + 1)
+
+/*
+ ** The play field grid.
+ **
+ ** The rows and columns share one lattice of points, so where they cross the lighting and
+ ** the ripples are only worked out once. Points that are neither lit nor displaced are
+ ** joined up into a single long line, so the extra vertices only cost something while (and
+ ** where) something is happening.
+ */
 class PlayAreaGrid {
 public:
 	PlayAreaGrid(PlayState* playState);
-	~PlayAreaGrid();
-
-	bool isShaking() const {
-		return shaking;
-	}
 
 	void init();
 	void update(float elapsedTime);
 	void draw();
 
 private:
+	struct GridPoint {
+		// How far the ripples have pushed this point (in world units).
+		float offsetX;
+		float offsetY;
+
+		// The sum of all light to 'hit' this point (this frame).
+		NovaColor lightSum;
+
+		// Projected position.
+		DisplayVertex display;
+
+		// Neither lit nor displaced this frame.
+		bool resting;
+	};
+
 	PlayState* playState;
-
-	struct RowVertexData {
-		// Shared vertex data (stored in LCS).
-		NovaVertex *staticVertices;
-	} rowData;
-
-	std::vector<GridLine*> rows;
-
-	struct ColumnVertexData {
-		// Shared vertex data (stored in LCS).
-		NovaVertex *staticVertices;
-	} columnData;
-
-	std::vector<GridLine*> columns;
-
-	bool shaking;
 	NovaColor lineColor;
+
+	GridPoint points[GRID_POINTS_Y][GRID_POINTS_X];
+
+	// The range of points that can be seen this frame (inclusive).
+	int firstX, lastX;
+	int firstY, lastY;
+
+	bool clampToVisible(const NovaVertex &centerWCS, float radius, int &x0, int &x1, int &y0, int &y1) const;
+	void applyExplosion(const Explosion* explosion, bool ripple);
+	void applySmartBomb(const SmartBombWave* wave);
+	void applyBlackHole(const BlackHole* blackHole);
+	void drawLine(const GridPoint* point, int stride, int numSegments) const;
 };
 
 #endif // __PLAY_AREA_GRID_H
-
