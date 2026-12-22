@@ -25,16 +25,16 @@
 // How far an explosion pushes the grid as a fraction of the explosion's final size, and
 // the limits of that push. With the settings in G-WARS.yaml that is about 4 for a medium
 // explosion, 5 for a large one and 6 for a massive one.
-#define EXPLOSION_RIPPLE_FACTOR 0.023f
+#define EXPLOSION_RIPPLE_FACTOR 0.021f
 #define MIN_EXPLOSION_RIPPLE 2.0f
-#define MAX_EXPLOSION_RIPPLE 7.0f
+#define MAX_EXPLOSION_RIPPLE 6.0f
 
 // Half the width of an explosion's ripple. The points are 10 apart, anything much narrower
 // than this would slip between them.
 #define EXPLOSION_RIPPLE_WIDTH 20.0f
 
-#define SMART_BOMB_RIPPLE 8.0f
-#define SMART_BOMB_RIPPLE_WIDTH 30.0f
+#define SMART_BOMB_RIPPLE 6.0f
+#define SMART_BOMB_RIPPLE_WIDTH 20.0f
 
 // Points with an even index are on a grid line. The first and last row and column are left
 // out because that is where the play area borders are drawn.
