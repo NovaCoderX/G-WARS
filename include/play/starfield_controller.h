@@ -32,6 +32,12 @@ public:
 private:
 	PlayState* playState;
 	std::vector<Star*> stars;
+
+	// The depth of the whole starfield (how far it is behind the play field).
+	float nearDepth;
+	float farDepth;
+
+	void createStars(StarType starType, int numStars, float bandNear, float bandFar);
 };
 
 #endif // __STARFIELD_CONTROLLER_H

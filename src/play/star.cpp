@@ -18,74 +18,111 @@
  *****************************************************************/
 #include "poly_nova.h"
 
-Star::Star(PlayState* playState) {
-	this->playState = playState;
+// How long a twinkle star takes to fade by a full 255 shades (a tick is 1/10 s).
+#define TWINKLE_DURATION 30
+
+static NovaColor scaleColor(const NovaColor &color, float amount) {
+	NovaColor result = color;
+	result *= amount;
+	return result;
 }
 
-void Star::init(const NovaColor &color, float depth, float horizontalExtents, float verticalExtents) {
-	highColor = color;
-	starColor = highColor;
+// Drawn in screen space so that the pixels around the center are always right next to it,
+// whatever the depth of the star.
+static inline void drawFourPixels(const DisplayVertex &center, int distance) {
+	glVertex2i(center.x + distance, center.y);
+	glVertex2i(center.x, center.y - distance);
+	glVertex2i(center.x - distance, center.y);
+	glVertex2i(center.x, center.y + distance);
+}
 
-	// Randomize the low color strength.
-	lowColor = highColor;
-	lowColor.rebase(float_rand(10, 40));
+static inline void drawFourCorners(const DisplayVertex &center) {
+	glVertex2i(center.x + 1, center.y + 1);
+	glVertex2i(center.x + 1, center.y - 1);
+	glVertex2i(center.x - 1, center.y - 1);
+	glVertex2i(center.x - 1, center.y + 1);
+}
 
-	this->moveTo(int_rand(-horizontalExtents, horizontalExtents), int_rand(-verticalExtents, verticalExtents), depth);
+Star::Star(PlayState* playState) {
+	this->playState = playState;
+	starType = POINT_STAR;
+	increasingColor = false;
+}
+
+void Star::init(StarType starType, const NovaVertex &positionWCS, float brightness) {
+	this->starType = starType;
+	this->moveTo(positionWCS);
+
+	if (starType == BLENDED_STAR) {
+		static const NovaColor blue(60, 110, 255);
+		static const NovaColor pink(255, 70, 160);
+		static const NovaColor paleBlue(155, 180, 255);
+		static const NovaColor palePink(255, 160, 205);
+		bool isBlue = (rand() & 1);
+		const NovaColor &edge = isBlue ? blue : pink;
+
+		centerColor = scaleColor(NovaColor(255, 255, 255), brightness);
+		innerColor = scaleColor(isBlue ? paleBlue : palePink, brightness * 0.7f);
+		cornerColor = scaleColor(edge, brightness * 0.45f);
+		tipColor = scaleColor(edge, brightness * 0.35f);
+	} else {
+		highColor = scaleColor(NovaColor(200, 200, 200), brightness);
+		centerColor = highColor;
+
+		if (starType == TWINKLE_STAR) {
+			// Randomize the strength of the outer pixels.
+			innerColor = scaleColor(highColor, float_rand(0.1f, 0.4f));
+
+			// Start each star at a different point, or they would all twinkle together.
+			centerColor *= float_rand(0, 1);
+			increasingColor = (rand() & 1);
+		}
+	}
 }
 
 void Star::update(float elapsedTime) {
-	static bool increasingColor = false;
-	static NovaColor black;
+	static const NovaColor black;
 
-	// Need to transform this objects location into a CCS location.
-	// This will then be our center point for the star.
-	// We can use this center point to create the 4 edges of the star and then project and draw all 5 points.
+	// Need to transform this object's location into a CCS location, this will then be the
+	// center point for the star.
 	positionCCS = playState->getCamera()->getPositionCCS(this);
 
 	visible = checkProjectedPoint(positionCCS);
-	if (visible) {
-		if (positionCCS.z > 300 && positionCCS.z < 400) {
-			// Twinkle - color cycle
-			if (increasingColor) {
-				if (starColor.brighten((elapsedTime / 30), highColor)) {
-					increasingColor = false;
-				}
-			} else {
-				if (starColor.fade((elapsedTime / 30), black)) {
-					increasingColor = true;
-				}
+	if (visible && (starType == TWINKLE_STAR)) {
+		// Twinkle - color cycle
+		if (increasingColor) {
+			if (centerColor.brighten((elapsedTime / TWINKLE_DURATION), highColor)) {
+				increasingColor = false;
+			}
+		} else {
+			if (centerColor.fade((elapsedTime / TWINKLE_DURATION), black)) {
+				increasingColor = true;
 			}
 		}
 	}
 }
 
 void Star::draw() {
-	static DisplayVertex displayVertex;
+	DisplayVertex center;
 
-	// Draw the center pixel.
-	glColor3fv(starColor.data);
-	displayVertex.x = horizontalProject(positionCCS.x, positionCCS.z);
-	displayVertex.y = verticalProject(positionCCS.y, positionCCS.z);
-	glVertex2i(displayVertex.x, displayVertex.y);
+	center.x = horizontalProject(positionCCS.x, positionCCS.z);
+	center.y = verticalProject(positionCCS.y, positionCCS.z);
 
-	// Then draw the outer pixels.
-	if (positionCCS.z > 300 && positionCCS.z < 400) {
-		glColor3fv(lowColor.data);
-		displayVertex.x = horizontalProject(positionCCS.x + 1, positionCCS.z);
-		displayVertex.y = verticalProject(positionCCS.y, positionCCS.z);
-		glVertex2i(displayVertex.x, displayVertex.y);
+	glColor3fv(centerColor.data);
+	glVertex2i(center.x, center.y);
 
-		displayVertex.x = horizontalProject(positionCCS.x, positionCCS.z);
-		displayVertex.y = verticalProject(positionCCS.y - 1, positionCCS.z);
-		glVertex2i(displayVertex.x, displayVertex.y);
+	if (starType == POINT_STAR) {
+		return;
+	}
 
-		displayVertex.x = horizontalProject(positionCCS.x - 1, positionCCS.z);
-		displayVertex.y = verticalProject(positionCCS.y, positionCCS.z);
-		glVertex2i(displayVertex.x, displayVertex.y);
+	glColor3fv(innerColor.data);
+	drawFourPixels(center, 1);
 
-		displayVertex.x = horizontalProject(positionCCS.x, positionCCS.z);
-		displayVertex.y = verticalProject(positionCCS.y + 1, positionCCS.z);
-		glVertex2i(displayVertex.x, displayVertex.y);
+	if (starType == BLENDED_STAR) {
+		glColor3fv(cornerColor.data);
+		drawFourCorners(center);
+
+		glColor3fv(tipColor.data);
+		drawFourPixels(center, 2);
 	}
 }
-
