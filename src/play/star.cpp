@@ -24,17 +24,17 @@ Star::Star(PlayState* playState) {
 
 void Star::init(const NovaColor &color, float depth, float horizontalExtents, float verticalExtents) {
 	highColor = color;
+	starColor = highColor;
 
-	// Randomize the starting color.
+	// Randomize the low color strength.
 	lowColor = highColor;
-	lowColor.rebase(float_rand(10, 60));
-	starColor = lowColor;
+	lowColor.rebase(float_rand(10, 40));
 
 	this->moveTo(int_rand(-horizontalExtents, horizontalExtents), int_rand(-verticalExtents, verticalExtents), depth);
 }
 
 void Star::update(float elapsedTime) {
-	static bool increasingColor = true;
+	static bool increasingColor = false;
 	static NovaColor black;
 
 	// Need to transform this objects location into a CCS location.
@@ -44,14 +44,16 @@ void Star::update(float elapsedTime) {
 
 	visible = checkProjectedPoint(positionCCS);
 	if (visible) {
-		// Twinkle - color cycle
-		if (increasingColor) {
-			if (starColor.brighten((elapsedTime / 10), highColor)) {
-				increasingColor = false;
-			}
-		} else {
-			if (starColor.fade((elapsedTime / 10), black)) {
-				increasingColor = true;
+		if (positionCCS.z > 300 && positionCCS.z < 400) {
+			// Twinkle - color cycle
+			if (increasingColor) {
+				if (starColor.brighten((elapsedTime / 30), highColor)) {
+					increasingColor = false;
+				}
+			} else {
+				if (starColor.fade((elapsedTime / 30), black)) {
+					increasingColor = true;
+				}
 			}
 		}
 	}
@@ -66,8 +68,8 @@ void Star::draw() {
 	displayVertex.y = verticalProject(positionCCS.y, positionCCS.z);
 	glVertex2i(displayVertex.x, displayVertex.y);
 
-	// Then draw the outer pixels (if the star is far enough away).
-	if (positionCCS.z > 300) {
+	// Then draw the outer pixels.
+	if (positionCCS.z > 300 && positionCCS.z < 400) {
 		glColor3fv(lowColor.data);
 		displayVertex.x = horizontalProject(positionCCS.x + 1, positionCCS.z);
 		displayVertex.y = verticalProject(positionCCS.y, positionCCS.z);
