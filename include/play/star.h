@@ -19,20 +19,34 @@
 #ifndef __STAR_H
 #define __STAR_H
 
+enum StarType {
+	POINT_STAR = 0,		// A single grey pixel.
+	TWINKLE_STAR = 1,	// A grey center that fades in and out, with four dim pixels around it.
+	BLENDED_STAR = 2	// A white center that blends into blue or pink.
+};
+
 class Star: public MatrixObject {
 public:
 	Star(PlayState* playState);
 
-	void init(const NovaColor &color, float depth, float horizontalExtents, float verticalExtents);
+	// Brightness is from 0 to 1.
+	void init(StarType starType, const NovaVertex &positionWCS, float brightness);
 	void update(float elapsedTime);
 	void draw();
 
 private:
 	PlayState* playState;
-	NovaColor starColor;
-	NovaColor highColor;
-	NovaColor lowColor;
+	StarType starType;
 	NovaVertex positionCCS;
+
+	NovaColor centerColor;
+	NovaColor innerColor;	// The four pixels next to the center.
+	NovaColor cornerColor;	// The four pixels diagonal to the center (blended stars only).
+	NovaColor tipColor;		// The four pixels furthest from the center (blended stars only).
+
+	// Only used by the twinkle stars.
+	NovaColor highColor;
+	bool increasingColor;
 };
 
 #endif // __STAR_H
